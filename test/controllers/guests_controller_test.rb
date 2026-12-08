@@ -8,6 +8,45 @@ class GuestsControllerTest < ActionDispatch::IntegrationTest
     post login_path, params: { username: @user.username, password: "board" }
   end
 
+  test "history totals actual hours across programs for the selected year" do
+    travel_to Time.zone.local(2026, 8, 1, 12) do
+      SignIn.delete_all
+      person = Person.create!(name: "Hours Person")
+      volunteer = Person.create!(name: "Hours Volunteer", volunteer: true)
+      monday = Time.zone.local(2025, 1, 6, 9)
+      tuesday = Time.zone.local(2025, 1, 7, 10)
+
+      SignIn.create!(person: person, arrived_at: monday, left_at: monday + 3.hours)
+      SignIn.create!(person: volunteer, arrived_at: tuesday, left_at: tuesday + 30.minutes)
+      SignIn.create!(person: person, arrived_at: monday - 1.year, left_at: monday - 1.year + 2.hours)
+      SignIn.create!(person: person, arrived_at: monday + 1.year, left_at: monday + 1.year + 2.hours)
+      SignIn.create!(person: person, arrived_at: monday, left_at: monday + 2.hours, is_haven_checkin: true)
+
+      get admin_path(period: "previous_year", year: 2025)
+
+      assert_response :success
+      assert_select ".alert-info", text: /Total Sign-ins: 2/
+      assert_select ".alert-info", text: /Total Individuals: 2/
+      assert_select ".alert-info", text: /Total Hours: 3\.50/
+    end
+  end
+
+  test "history totals include active sign-ins and show zero for an empty period" do
+    travel_to Time.zone.local(2026, 8, 1, 12) do
+      SignIn.delete_all
+      person = Person.create!(name: "Active Hours Person")
+      SignIn.create!(person: person, arrived_at: 45.minutes.ago)
+
+      get admin_path(period: "year")
+      assert_response :success
+      assert_select ".alert-info", text: /Total Hours: 0\.75/
+
+      get admin_path(period: "previous_year", year: 2025)
+      assert_response :success
+      assert_select ".alert-info", text: /Total Hours: 0\.00/
+    end
+  end
+
   test "history includes average attendance series in attendee chart" do
     person1 = Person.create!(name: "Chart Person 1")
     person2 = Person.create!(name: "Chart Person 2")

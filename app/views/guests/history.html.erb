@@ -24,15 +24,10 @@
 
 <%
   # Calculate stats for the selected period
-  if @day_summaries.present?
-    period_start = @day_summaries.map { |s| s[:day] }.min
-    relevant_sign_ins = SignIn.includes(:person).where(is_haven_checkin: false).where("arrived_at >= ?", period_start.beginning_of_day)
-  else
-    relevant_sign_ins = SignIn.none
-  end
-  total_signins = relevant_sign_ins.count
-  total_individuals = relevant_sign_ins.map(&:person_id).uniq.compact.size
-  total_meals = relevant_sign_ins.select(&:meal_served?).size
+  total_signins = @summary_sign_ins.size
+  total_individuals = @summary_sign_ins.map(&:person_id).uniq.compact.size
+  total_meals = @summary_sign_ins.count(&:meal_served?)
+  total_hours = @summary_sign_ins.sum(&:duration_in_minutes) / 60.0
 %>
 
 <div class="alert alert-info mb-4">
@@ -40,7 +35,8 @@
   <span class="me-3">Total Sign-ins: <%= total_signins %></span>
   <span class="me-3">Total Individuals: <%= total_individuals %></span>
   <span class="me-3">New Individuals: <%= @new_people_count %></span>
-  <span>Total Meals Served: <%= total_meals %></span>
+  <span class="me-3">Total Meals Served: <%= total_meals %></span>
+  <span>Total Hours: <%= number_with_precision(total_hours, precision: 2) %></span>
 </div>
 
   <!-- Program Trends Charts -->

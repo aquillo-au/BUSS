@@ -153,6 +153,7 @@ end
     else
       sign_ins = SignIn.includes(:person).where(is_haven_checkin: false).where("arrived_at >= ?", start_date).order(arrived_at: :desc)
     end
+    @summary_sign_ins = sign_ins.to_a
 
     @people = Person.order(:name)
     @period = period
